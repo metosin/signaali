@@ -373,3 +373,23 @@
       (is (= :up-to-date (sr/-get-status e)))
       (is (not (contains? (set stale-effectful-nodes) e)))
       (sr/dispose e))))
+
+
+(deftest stale-memo-forwards-later-changes-test
+  (testing "a memo marked stale by a read through a sibling still tells its readers about the next change"
+    (let [db  (sr/create-state 0)
+          b   (sr/create-memo (fn [] @db))
+          l1  (sr/create-derived (fn [] (mod @b 3)))
+          m0  (sr/create-memo (fn [] @l1))
+          m1  (sr/create-derived (fn [] (* @l1 2)))
+          top (sr/create-memo (fn [] @m0))]
+      (reset! db 5)
+      (is (= 2 @top))
+      (reset! db 0)
+      (is (= 0 @m1))
+      (reset! db 2)
+      (is (= 2 @top))
+      (reset! db 0)
+      (is (= 0 @top)))))
+
+
